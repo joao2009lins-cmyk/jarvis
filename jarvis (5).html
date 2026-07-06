@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N.E.X.U.S — Assistente Local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #05080c;
+    --panel: #0a1420;
+    --panel-edge: #14283a;
+    --cyan: #4fd8ff;
+    --cyan-dim: #1e5266;
+    --amber: #ff9d4d;
+    --text: #d8f3ff;
+    --muted: #5b7a8c;
+    --danger: #ff5566;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+  }
+
+  body{
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(79,216,255,0.08), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(79,216,255,0.02) 0px, rgba(79,216,255,0.02) 1px, transparent 1px, transparent 3px);
+  }
+
+  .app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    padding: 18px;
+    gap: 14px;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border: 1px solid var(--panel-edge);
+    background: linear-gradient(180deg, rgba(20,40,58,0.35), rgba(10,20,32,0.35));
+    padding: 10px 18px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  .brand{
+    font-family:'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(79,216,255,0.6);
+    letter-spacing: 4px;
+  }
+
+  .brand span{ color: var(--amber); }
+
+  .status-row{
+    display:flex;
+    gap: 22px;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .status-row .dot{
+    display:inline-block;
+    width:7px; height:7px;
+    border-radius:50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    margin-right: 6px;
+    animation: blink 2s infinite;
+  }
+
+  .status-row .dot.off{ background: var(--danger); box-shadow: 0 0 8px var(--danger); animation:none; }
+
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  /* ---------- MAIN ---------- */
+  .main{
+    flex:1;
+    display:grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 16px;
+    min-height:0;
+  }
+
+  @media (max-width: 860px){
+    .main{ grid-template-columns: 1fr; }
+  }
+
+  /* ---------- CORE PANEL ---------- */
+  .core-panel{
+    border: 1px solid var(--panel-edge);
+    border-radius: 4px;
+    background: linear-gradient(180deg, rgba(10,20,32,0.5), rgba(5,8,12,0.5));
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position: relative;
+    overflow:hidden;
+  }
+
+  .core-panel::before{
+    content:'';
+    position:absolute; inset:0;
+    background:
+      linear-gradient(90deg, transparent 0%, rgba(79,216,255,0.04) 50%, transparent 100%);
+    pointer-events:none;
+  }
+
+  .core-label{
+    position:absolute;
+    top: 16px; left: 20px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .core-state{
+    position:absolute;
+    bottom: 22px;
+    font-family:'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(79,216,255,0.5);
+    transition: color .3s;
+  }
+
+  svg#core{ width: min(70%, 340px); height: auto; }
+
+  .ring{ transform-origin: 200px 200px; }
+  .ring-outer{ animation: spin 18s linear infinite; }
+  .ring-mid{ animation: spin-rev 12s linear infinite; }
+  .ring-inner{ animation: spin 7s linear infinite; }
+
+  @keyframes spin{ from{ transform:rotate(0deg);} to{ transform:rotate(360deg);} }
+  @keyframes spin-rev{ from{ transform:rotate(360deg);} to{ transform:rotate(0deg);} }
+
+  .core-nucleus{
+    fill: var(--cyan);
+    filter: drop-shadow(0 0 14px var(--cyan));
+    transition: fill .25s, filter .25s;
+  }
+
+  .bar{
+    fill: var(--cyan);
+    transition: height .08s ease, fill .3s;
+  }
+
+  /* state variants applied via body class */
+  body.state-listening .core-nucleus{ fill: var(--amber); filter: drop-shadow(0 0 22px var(--amber)); }
+  body.state-listening .ring-outer, body.state-listening .ring-mid, body.state-listening .ring-inner{ animation-duration: 3s; }
+  body.state-listening .core-state{ color: var(--amber); text-shadow:0 0 8px rgba(255,157,77,.6); }
+
+  body.state-thinking .core-nucleus{ animation: pulse 0.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+  body.state-thinking .core-state{ color: var(--text); }
+
+  body.state-speaking .core-nucleus{ fill: var(--cyan); filter: drop-shadow(0 0 20px var(--cyan)); }
+
+  /* ---------- CONSOLE PANEL ---------- */
+  .console-panel{
+    border: 1px solid var(--panel-edge);
+    border-radius: 4px;
+    background: linear-gradient(180deg, rgba(10,20,32,0.5), rgba(5,8,12,0.5));
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+
+  .console-header{
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--panel-edge);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    display:flex;
+    justify-content:space-between;
+  }
+
+  .console-header button{
+    background:none;
+    border:none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 2px;
+    cursor:pointer;
+    text-transform:uppercase;
+  }
+  .console-header button:hover{ color: var(--amber); }
+
+  .log{
+    flex:1;
+    overflow-y:auto;
+    padding: 16px;
+    display:flex;
+    flex-direction:column;
+    gap: 12px;
+  }
+
+  .log::-webkit-scrollbar{ width:6px; }
+  .log::-webkit-scrollbar-thumb{ background: var(--panel-edge); border-radius: 3px; }
+
+  .line{
+    font-size: 13.5px;
+    line-height: 1.5;
+    max-width: 92%;
+  }
+
+  .line .who{
+    font-size: 10px;
+    letter-spacing: 2px;
+    display:block;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .line.user{ align-self:flex-end; text-align:right; }
+  .line.user .who{ color: var(--muted); }
+  .line.user .txt{ color: var(--text); }
+
+  .line.bot .who{ color: var(--cyan); }
+  .line.bot .txt{ color: var(--text); border-left: 2px solid var(--cyan-dim); padding-left: 10px; }
+
+  .line.sys .who{ color: var(--amber); }
+  .line.sys .txt{ color: var(--muted); font-style: italic; }
+
+  /* ---------- INPUT BAR ---------- */
+  .inputbar{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    border-top: 1px solid var(--panel-edge);
+    padding: 12px 14px;
+  }
+
+  .inputbar input{
+    flex:1;
+    background: rgba(79,216,255,0.05);
+    border: 1px solid var(--panel-edge);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    outline:none;
+  }
+  .inputbar input:focus{ border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset; }
+  .inputbar input::placeholder{ color: var(--muted); }
+
+  .icon-btn{
+    width: 40px; height:40px;
+    border-radius: 3px;
+    border: 1px solid var(--panel-edge);
+    background: rgba(79,216,255,0.05);
+    color: var(--cyan);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    transition: all .2s;
+  }
+  .icon-btn:hover{ border-color: var(--cyan); box-shadow: 0 0 10px rgba(79,216,255,0.35); }
+  .icon-btn.active{ background: var(--amber); border-color: var(--amber); color: #1a0f00; box-shadow: 0 0 14px rgba(255,157,77,0.6); }
+  .icon-btn svg{ width:18px; height:18px; }
+
+  .hint{
+    text-align:center;
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    padding-bottom: 4px;
+  }
+
+  /* ---------- PLAYER ---------- */
+  body.state-music .core-nucleus{ fill: var(--amber); filter: drop-shadow(0 0 20px var(--amber)); }
+  body.state-music .core-state{ color: var(--amber); text-shadow:0 0 8px rgba(255,157,77,.6); }
+
+  .player{
+    position:absolute;
+    bottom: 52px;
+    width: 82%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+  }
+
+  .player .track-name{
+    font-size: 11.5px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    max-width: 100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .player .progress{
+    width:100%;
+    height: 3px;
+    background: var(--panel-edge);
+    border-radius: 2px;
+    overflow:hidden;
+  }
+  .player .progress-fill{
+    height:100%;
+    width:0%;
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+
+  .player .controls{
+    display:flex;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  .player .controls button{
+    width: 30px; height:30px;
+    border-radius: 50%;
+    border: 1px solid var(--panel-edge);
+    background: rgba(79,216,255,0.05);
+    color: var(--cyan);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .player .controls button:hover{ border-color: var(--cyan); box-shadow: 0 0 8px rgba(79,216,255,.4); }
+  .player .controls svg{ width:13px; height:13px; }
+
+  .mic-mode-tag{
+    font-size: 9.5px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* ---------- SETTINGS MODAL ---------- */
+  #settings-btn{ color: var(--muted); border-color: transparent; background:none; }
+  #settings-btn:hover{ color: var(--cyan); }
+
+  .settings-overlay{
+    display:none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,4,8,0.72);
+    z-index: 50;
+    align-items:center;
+    justify-content:center;
+  }
+  .settings-overlay.open{ display:flex; }
+
+  .settings-panel{
+    width: min(420px, 90vw);
+    background: linear-gradient(180deg, rgba(14,26,40,0.98), rgba(6,12,18,0.98));
+    border: 1px solid var(--panel-edge);
+    border-radius: 6px;
+    padding: 22px;
+    box-shadow: 0 0 30px rgba(79,216,255,0.12);
+  }
+
+  .settings-title{
+    font-family: 'Orbitron', sans-serif;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    font-size: 14px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .settings-label{
+    display:block;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .settings-input{
+    width:100%;
+    background: rgba(79,216,255,0.05);
+    border: 1px solid var(--panel-edge);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    outline:none;
+    margin-bottom: 10px;
+  }
+  .settings-input:focus{ border-color: var(--cyan); }
+
+  .settings-note{
+    font-size: 11px;
+    line-height:1.5;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .settings-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap: 10px;
+  }
+
+  .settings-btn-primary, .settings-btn-secondary{
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 8px 16px;
+    border-radius: 3px;
+    cursor:pointer;
+    text-transform: uppercase;
+  }
+  .settings-btn-primary{
+    background: var(--cyan);
+    border: 1px solid var(--cyan);
+    color: #04141c;
+    font-weight:bold;
+  }
+  .settings-btn-primary:hover{ box-shadow: 0 0 12px rgba(79,216,255,.6); }
+  .settings-btn-secondary{
+    background: none;
+    border: 1px solid var(--panel-edge);
+    color: var(--muted);
+  }
+  .settings-btn-secondary:hover{ color: var(--danger); border-color: var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">N·E·X·U·S <span>//</span> ASSISTENTE</div>
+    <div class="status-row">
+      <span id="mic-status"><span class="dot off" id="mic-dot"></span>MIC INATIVO</span>
+      <span id="clock">00:00:00</span>
+      <span id="datestr">--/--/----</span>
+      <button class="icon-btn" id="settings-btn" title="Configurações" style="width:26px;height:26px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="settings-overlay" id="settings-overlay">
+    <div class="settings-panel">
+      <div class="settings-title">Configurações</div>
+      <label class="settings-label" for="yt-key-input">Chave da API do YouTube Data v3 (opcional)</label>
+      <input type="text" id="yt-key-input" class="settings-input" placeholder="Cole aqui sua chave...">
+      <div class="settings-note">Sem chave, o Nexus usa instâncias públicas do Invidious como alternativa gratuita (menos estável). Com a chave, ele usa a API oficial do YouTube — mais confiável. A chave fica salva só neste navegador.</div>
+      <div class="settings-actions">
+        <button class="settings-btn-secondary" id="yt-key-clear">Limpar</button>
+        <button class="settings-btn-primary" id="yt-key-save">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="core-panel">
+      <div class="core-label">Núcleo · Estado do Sistema</div>
+
+      <svg id="core" viewBox="0 0 400 400">
+        <g class="ring ring-outer">
+          <circle cx="200" cy="200" r="180" fill="none" stroke="#1e5266" stroke-width="1.5" stroke-dasharray="4 10"/>
+          <circle cx="200" cy="200" r="180" fill="none" stroke="#4fd8ff" stroke-width="2" stroke-dasharray="30 400" opacity="0.8"/>
+        </g>
+        <g class="ring ring-mid">
+          <circle cx="200" cy="200" r="140" fill="none" stroke="#1e5266" stroke-width="1" stroke-dasharray="2 6"/>
+          <circle cx="200" cy="200" r="140" fill="none" stroke="#ff9d4d" stroke-width="2" stroke-dasharray="20 380" opacity="0.6"/>
+        </g>
+        <g class="ring ring-inner">
+          <circle cx="200" cy="200" r="100" fill="none" stroke="#1e5266" stroke-width="1.5" stroke-dasharray="6 8"/>
+        </g>
+
+        <!-- waveform bars around nucleus -->
+        <g id="bars"></g>
+
+        <circle class="core-nucleus" cx="200" cy="200" r="34"/>
+      </svg>
+
+      <div class="player" id="player" style="display:none;">
+        <div class="track-name" id="track-name">—</div>
+        <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="controls">
+          <button id="prev-btn" title="Anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+          <button id="playpause-btn" title="Tocar/Pausar"><svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+          <button id="next-btn" title="Próxima"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg></button>
+        </div>
+      </div>
+
+      <div class="core-state" id="core-state">EM ESPERA</div>
+    </div>
+    <input type="file" id="music-file-input" accept="audio/*" multiple style="display:none;">
+    <audio id="audio-el" style="display:none;"></audio>
+
+    <div class="console-panel">
+      <div class="console-header">
+        <span>Registro do Sistema</span>
+        <button id="clear-btn">Limpar</button>
+      </div>
+      <div class="log" id="log"></div>
+      <div class="inputbar">
+        <button class="icon-btn" id="mic-btn" title="Ativar escuta contínua (diga 'nexus' antes do comando)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <button class="icon-btn" id="load-music-btn" title="Carregar músicas do computador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </button>
+        <input type="text" id="text-input" placeholder="Digite um comando ou fale (diga 'nexus' + comando)...">
+        <button class="icon-btn" id="send-btn" title="Enviar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="hint">ative o microfone e diga: "nexus, que horas são" · "nexus, tocar [nome da música]" · "nexus, pausar" · carregue arquivos no ícone 🎵</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- UI refs ----------
+  const logEl = document.getElementById('log');
+  const input = document.getElementById('text-input');
+  const sendBtn = document.getElementById('send-btn');
+  const micBtn = document.getElementById('mic-btn');
+  const micDot = document.getElementById('mic-dot');
+  const micStatusText = document.getElementById('mic-status');
+  const coreState = document.getElementById('core-state');
+  const clockEl = document.getElementById('clock');
+  const dateEl = document.getElementById('datestr');
+  const clearBtn = document.getElementById('clear-btn');
+  const barsGroup = document.getElementById('bars');
+
+  // ---------- build waveform bar placeholders ----------
+  const BAR_COUNT = 40;
+  const bars = [];
+  for(let i=0;i<BAR_COUNT;i++){
+    const angle = (i / BAR_COUNT) * Math.PI * 2;
+    const rBase = 60;
+    const x1 = 200 + Math.cos(angle) * rBase;
+    const y1 = 200 + Math.sin(angle) * rBase;
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('class','bar');
+    rect.setAttribute('width', '2.5');
+    rect.setAttribute('height', '4');
+    rect.setAttribute('x', x1);
+    rect.setAttribute('y', y1);
+    rect.setAttribute('transform', `rotate(${angle * 180/Math.PI + 90} ${x1} ${y1})`);
+    barsGroup.appendChild(rect);
+    bars.push({el: rect, angle, rBase});
+  }
+
+  function setBars(amplitudeFn){
+    bars.forEach((b, i) => {
+      const h = amplitudeFn(i);
+      b.el.setAttribute('height', h);
+      const x1 = 200 + Math.cos(b.angle) * b.rBase;
+      const y1 = 200 + Math.sin(b.angle) * b.rBase - h/2;
+      b.el.setAttribute('x', x1 - 1.25);
+      b.el.setAttribute('y', y1);
+    });
+  }
+  setBars(() => 4);
+
+  let animFrame = null;
+  function animateIdle(){
+    let t = 0;
+    cancelAnimationFrame(animFrame);
+    function step(){
+      t += 0.05;
+      setBars(i => 3 + Math.sin(t + i*0.4) * 1.5);
+      animFrame = requestAnimationFrame(step);
+    }
+    step();
+  }
+  function animateActive(intensityFn){
+    cancelAnimationFrame(animFrame);
+    function step(){
+      setBars(intensityFn);
+      animFrame = requestAnimationFrame(step);
+    }
+    step();
+  }
+  animateIdle();
+
+  // ---------- clock ----------
+  function tick(){
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString('pt-BR');
+    dateEl.textContent = now.toLocaleDateString('pt-BR');
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // ---------- state machine ----------
+  function setState(state){
+    document.body.classList.remove('state-listening','state-thinking','state-speaking','state-music');
+    if(state === 'idle'){
+      coreState.textContent = alwaysOn ? 'AGUARDANDO "NEXUS"' : 'EM ESPERA';
+      animateIdle();
+    } else if(state === 'listening'){
+      document.body.classList.add('state-listening');
+      coreState.textContent = 'OUVINDO...';
+    } else if(state === 'thinking'){
+      document.body.classList.add('state-thinking');
+      coreState.textContent = 'PROCESSANDO...';
+      animateActive(i => 3 + Math.random()*3);
+    } else if(state === 'speaking'){
+      document.body.classList.add('state-speaking');
+      coreState.textContent = 'RESPONDENDO';
+    } else if(state === 'music'){
+      document.body.classList.add('state-music');
+      coreState.textContent = 'TOCANDO MÚSICA';
+    }
+  }
+
+  // ---------- log ----------
+  function addLine(who, text){
+    const div = document.createElement('div');
+    div.className = 'line ' + who;
+    const label = who === 'user' ? 'Você' : (who === 'bot' ? 'Nexus' : 'Sistema');
+    div.innerHTML = `<span class="who">${label}</span><span class="txt"></span>`;
+    div.querySelector('.txt').textContent = text;
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  addLine('sys', 'Sistema iniciado. Todos os módulos locais operacionais. Nenhuma conexão externa em uso.');
+  addLine('bot', 'Olá. Eu sou o Nexus, seu assistente local. Pode falar ou digitar um comando. Se quiser, configure uma chave da API do YouTube no ícone de engrenagem para buscas de vídeo mais confiáveis.');
+
+  clearBtn.addEventListener('click', () => { logEl.innerHTML = ''; });
+
+  // ---------- speech synthesis ----------
+  let ptVoice = null;
+  function pickVoice(){
+    const voices = speechSynthesis.getVoices();
+    ptVoice = voices.find(v => v.lang === 'pt-BR') || voices.find(v => v.lang && v.lang.startsWith('pt')) || null;
+  }
+  pickVoice();
+  if('onvoiceschanged' in speechSynthesis){ speechSynthesis.onvoiceschanged = pickVoice; }
+
+  function speak(text){
+    if(!('speechSynthesis' in window)){ return; }
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'pt-BR';
+    if(ptVoice) utter.voice = ptVoice;
+    utter.rate = 1;
+    utter.onstart = () => {
+      setState('speaking');
+      animateActive(i => 4 + Math.random()*14);
+    };
+    utter.onend = () => { setState('idle'); };
+    speechSynthesis.speak(utter);
+  }
+
+  // ---------- command processing ----------
+  function processCommand(raw){
+    const text = raw.trim();
+    if(!text) return;
+    addLine('user', text);
+    setState('thinking');
+
+    setTimeout(async () => {
+      const lower = text.toLowerCase();
+      const musicHandled = await handleMusicCommand(lower);
+      const reply = musicHandled || getResponse(lower);
+      addLine('bot', reply);
+      speak(reply);
+    }, 450);
+  }
+
+  function getResponse(t){
+    // horas
+    if(/que horas|horas s[aã]o|hora atual/.test(t)){
+      return `Agora são ${new Date().toLocaleTimeString('pt-BR')}.`;
+    }
+    // data
+    if(/que dia|data de hoje|dia é hoje|hoje é/.test(t)){
+      return `Hoje é ${new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}.`;
+    }
+    // nome / identidade
+    if(/quem [eé] voc[eê]|seu nome|qual seu nome/.test(t)){
+      return 'Eu sou o Nexus, um assistente local rodando inteiramente no seu navegador, sem conexão com servidores externos.';
+    }
+    // saudação
+    if(/^(oi|olá|ola|e a[ií]|bom dia|boa tarde|boa noite)\b/.test(t)){
+      const hour = new Date().getHours();
+      const parte = hour < 12 ? 'dia' : hour < 18 ? 'tarde' : 'noite';
+      return `Bom ${parte}. Em que posso ajudar?`;
+    }
+    // piada
+    if(/piada|conte algo engra[cç]ado/.test(t)){
+      const piadas = [
+        'Por que o computador foi ao médico? Porque estava com um vírus.',
+        'O que o zero disse para o oito? Que cinto maneiro!',
+        'Por que os programadores confundem Halloween com o Natal? Porque 31 OCT é igual a 25 DEC.',
+        'Estou processando... isso conta como humor de robô, certo?'
+      ];
+      return piadas[Math.floor(Math.random()*piadas.length)];
+    }
+    // ajuda
+    if(/ajuda|o que voc[eê] (pode|sabe) fazer|comandos/.test(t)){
+      return 'Posso dizer as horas, a data, contar uma piada, abrir sites como Google ou YouTube, fazer contas simples e conversar. Tudo isso localmente, sem usar nenhuma API externa.';
+    }
+    // abrir sites
+    let siteMatch = t.match(/abrir?\s+(o\s+|a\s+)?([a-z0-9.-]+)/);
+    if(/abrir/.test(t) && siteMatch){
+      const known = {
+        google: 'https://www.google.com',
+        youtube: 'https://www.youtube.com',
+        wikipedia: 'https://pt.wikipedia.org',
+        github: 'https://github.com'
+      };
+      const key = siteMatch[2];
+      const url = known[key] || (key.includes('.') ? 'https://' + key : null);
+      if(url){
+        window.open(url, '_blank');
+        return `Abrindo ${key}.`;
+      }
+      return `Não reconheço o site "${key}" ainda. Você pode adicioná-lo no código.`;
+    }
+    // calculadora
+    let calcMatch = t.match(/calcul[ea]r?\s+(.+)/) || t.match(/quanto [eé]\s+(.+)/);
+    if(calcMatch){
+      const expr = calcMatch[1].replace(/vezes/g,'*').replace(/dividido por/g,'/').replace(/mais/g,'+').replace(/menos/g,'-');
+      if(/^[0-9+\-*/().\s]+$/.test(expr)){
+        try{
+          const result = Function('"use strict"; return (' + expr + ')')();
+          return `O resultado é ${result}.`;
+        }catch(e){
+          return 'Não consegui calcular essa expressão.';
+        }
+      }
+      return 'Só consigo calcular expressões numéricas simples, como "calcule 12 * 8".';
+    }
+    // agradecimento
+    if(/obrigad[ao]|valeu/.test(t)){
+      return 'Disponha. Estou aqui se precisar de mais alguma coisa.';
+    }
+    // despedida
+    if(/tchau|até mais|falou|encerrar/.test(t)){
+      return 'Até logo. Sistema permanece em espera.';
+    }
+
+    return 'Ainda não sei responder isso. Digite "ajuda" para ver o que eu já sei fazer.';
+  }
+
+  sendBtn.addEventListener('click', () => {
+    processCommand(input.value);
+    input.value = '';
+  });
+  input.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){
+      processCommand(input.value);
+      input.value = '';
+    }
+  });
+
+  // ---------- settings (YouTube API key) ----------
+  const YT_KEY_STORAGE = 'nexus_yt_api_key';
+  const settingsOverlay = document.getElementById('settings-overlay');
+  const settingsBtn = document.getElementById('settings-btn');
+  const ytKeyInput = document.getElementById('yt-key-input');
+  const ytKeySave = document.getElementById('yt-key-save');
+  const ytKeyClear = document.getElementById('yt-key-clear');
+
+  function getYtApiKey(){
+    try{ return localStorage.getItem(YT_KEY_STORAGE) || ''; }
+    catch(e){ return ''; }
+  }
+
+  settingsBtn.addEventListener('click', () => {
+    ytKeyInput.value = getYtApiKey();
+    settingsOverlay.classList.add('open');
+  });
+  settingsOverlay.addEventListener('click', (e) => {
+    if(e.target === settingsOverlay) settingsOverlay.classList.remove('open');
+  });
+  ytKeySave.addEventListener('click', () => {
+    try{ localStorage.setItem(YT_KEY_STORAGE, ytKeyInput.value.trim()); }catch(e){}
+    settingsOverlay.classList.remove('open');
+    addLine('sys', ytKeyInput.value.trim() ? 'Chave da API do YouTube salva.' : 'Nenhuma chave definida — usando o modo alternativo (Invidious).');
+  });
+  ytKeyClear.addEventListener('click', () => {
+    try{ localStorage.removeItem(YT_KEY_STORAGE); }catch(e){}
+    ytKeyInput.value = '';
+    addLine('sys', 'Chave da API do YouTube removida. Voltando ao modo alternativo (Invidious).');
+  });
+
+  // ---------- music player ----------
+  const audioEl = document.getElementById('audio-el');
+  const musicInput = document.getElementById('music-file-input');
+  const loadMusicBtn = document.getElementById('load-music-btn');
+  const playerBox = document.getElementById('player');
+  const trackNameEl = document.getElementById('track-name');
+  const progressFill = document.getElementById('progress-fill');
+  const playPauseBtn = document.getElementById('playpause-btn');
+  const playIcon = document.getElementById('play-icon');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+
+  let playlist = [];
+  let currentTrack = -1;
+  let audioCtx = null, analyser = null, freqData = null, sourceNode = null;
+  let musicAnimFrame = null;
+
+  function ensureAudioGraph(){
+    if(audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    sourceNode = audioCtx.createMediaElementSource(audioEl);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    sourceNode.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }
+
+  loadMusicBtn.addEventListener('click', () => musicInput.click());
+
+  musicInput.addEventListener('change', () => {
+    const files = Array.from(musicInput.files);
+    if(files.length === 0) return;
+    playlist = files.map(f => ({ name: f.name.replace(/\.[^/.]+$/, ''), url: URL.createObjectURL(f) }));
+    currentTrack = 0;
+    playerBox.style.display = 'flex';
+    addLine('sys', `${files.length} arquivo(s) de música carregado(s).`);
+    loadTrack(currentTrack, true);
+  });
+
+  function loadTrack(index, autoplay){
+    if(index < 0 || index >= playlist.length) return;
+    currentTrack = index;
+    audioEl.src = playlist[index].url;
+    trackNameEl.textContent = playlist[index].name;
+    if(autoplay) playAudio();
+  }
+
+  function playAudio(){
+    if(currentTrack === -1) return;
+    ensureAudioGraph();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    audioEl.play();
+  }
+  function pauseAudio(){ audioEl.pause(); }
+  function stopAudio(){ audioEl.pause(); audioEl.currentTime = 0; }
+  function nextTrack(){ loadTrack((currentTrack + 1) % playlist.length, true); }
+  function prevTrack(){ loadTrack((currentTrack - 1 + playlist.length) % playlist.length, true); }
+
+  audioEl.addEventListener('play', () => {
+    playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+    setState('music');
+    cancelAnimationFrame(musicAnimFrame);
+    function drawMusicViz(){
+      analyser.getByteFrequencyData(freqData);
+      setBars(i => {
+        const v = freqData[i % freqData.length] || 0;
+        return 3 + (v / 255) * 26;
+      });
+      musicAnimFrame = requestAnimationFrame(drawMusicViz);
+    }
+    drawMusicViz();
+  });
+
+  audioEl.addEventListener('pause', () => {
+    playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    cancelAnimationFrame(musicAnimFrame);
+    setState('idle');
+  });
+
+  audioEl.addEventListener('ended', () => {
+    if(currentTrack < playlist.length - 1) nextTrack();
+    else { cancelAnimationFrame(musicAnimFrame); setState('idle'); }
+  });
+
+  audioEl.addEventListener('error', () => {
+    const track = playlist[currentTrack];
+    const msg = `Não consegui reproduzir "${track ? track.name : 'este arquivo'}". Esse formato pode não ser suportado pelo seu navegador.`;
+    addLine('sys', msg);
+    speak('Não consegui reproduzir esse arquivo. O formato pode não ser suportado.');
+    cancelAnimationFrame(musicAnimFrame);
+    setState('idle');
+    if(currentTrack < playlist.length - 1){
+      setTimeout(nextTrack, 800);
+    }
+  });
+
+  audioEl.addEventListener('timeupdate', () => {
+    if(audioEl.duration){
+      progressFill.style.width = (audioEl.currentTime / audioEl.duration * 100) + '%';
+    }
+  });
+
+  playPauseBtn.addEventListener('click', () => { audioEl.paused ? playAudio() : pauseAudio(); });
+  nextBtn.addEventListener('click', nextTrack);
+  prevBtn.addEventListener('click', prevTrack);
+
+  function normalizeText(s){
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+
+  function findTrackByQuery(query){
+    const nq = normalizeText(query);
+    if(!nq) return -1;
+    return playlist.findIndex(tr => normalizeText(tr.name).includes(nq));
+  }
+
+  // Tries a few public Invidious instances (no API key needed) to find the first
+  // video result. Opens a blank tab immediately (to dodge popup blockers, since
+  // the lookup is async) and redirects it once we know where to send it.
+  const INVIDIOUS_INSTANCES = [
+    'https://invidious.jing.rocks',
+    'https://yewtu.be',
+    'https://invidious.nerdvpn.de',
+    'https://inv.nadeko.net'
+  ];
+
+  async function openYouTubeFor(query){
+    const winRef = window.open('', '_blank');
+    const goTo = (url) => {
+      if(winRef && !winRef.closed) winRef.location.href = url;
+      else window.open(url, '_blank');
+    };
+
+    // 1) official YouTube Data API v3, if the user has configured a key
+    const apiKey = getYtApiKey();
+    if(apiKey){
+      try{
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeout);
+        if(res.ok){
+          const data = await res.json();
+          const videoId = data.items && data.items[0] && data.items[0].id && data.items[0].id.videoId;
+          if(videoId){
+            goTo(`https://www.youtube.com/watch?v=${videoId}`);
+            return 'official';
+          }
+        }
+      }catch(e){ /* fall through to Invidious */ }
+    }
+
+    // 2) Invidious public instances (no key needed, less reliable)
+    for(const base of INVIDIOUS_INSTANCES){
+      try{
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch(`${base}/api/v1/search?q=${encodeURIComponent(query)}&type=video`, { signal: controller.signal });
+        clearTimeout(timeout);
+        if(!res.ok) continue;
+        const data = await res.json();
+        const first = Array.isArray(data) ? data.find(d => d.videoId) : null;
+        if(first){
+          goTo(`https://www.youtube.com/watch?v=${first.videoId}`);
+          return 'invidious';
+        }
+      }catch(e){ /* try next instance */ }
+    }
+
+    // 3) plain search page as last resort
+    goTo('https://www.youtube.com/results?search_query=' + encodeURIComponent(query));
+    return 'search';
+  }
+
+  // returns a reply string if it handled a music command, otherwise null
+  async function handleMusicCommand(t){
+    if(!/m[uú]sica|tocar|toca|toque|pausar|parar|pr[oó]xima|pular|anterior|volume/.test(t)) return null;
+
+    const playMatch = t.match(/^(?:toque|tocar|toca)\s+(.+)/);
+    if(playMatch){
+      let query = playMatch[1].trim()
+        .replace(/^(a|o)\s+/, '')
+        .replace(/^m[uú]sica\s+/, '')
+        .replace(/^de\s+/, '');
+      const isGeneric = query === '' || /^m[uú]sica$/.test(query);
+
+      if(isGeneric){
+        if(playlist.length === 0){
+          musicInput.click();
+          return 'Não há músicas carregadas ainda. Abrindo o seletor de arquivos — escolha as faixas do seu computador.';
+        }
+        if(currentTrack === -1) loadTrack(0, true); else playAudio();
+        return `Tocando: ${playlist[currentTrack].name}.`;
+      }
+
+      const idx = findTrackByQuery(query);
+      if(idx !== -1){
+        loadTrack(idx, true);
+        return `Tocando: ${playlist[idx].name}.`;
+      }
+
+      // not in the local playlist — try to jump straight into the first YouTube result
+      const method = await openYouTubeFor(query);
+      if(method === 'official') return `Não encontrei "${query}" na sua playlist local. Abri o vídeo direto no YouTube.`;
+      if(method === 'invidious') return `Não encontrei "${query}" na sua playlist local. Abri o primeiro resultado no YouTube direto.`;
+      return `Não encontrei "${query}" na sua playlist local nem consegui localizar o vídeo direto agora — abri uma busca no YouTube.`;
+    }
+
+    if(/pausar|pause/.test(t)){
+      if(playlist.length === 0) return 'Nenhuma música está tocando.';
+      pauseAudio();
+      return 'Música pausada.';
+    }
+    if(/parar/.test(t)){
+      if(playlist.length === 0) return 'Nenhuma música está tocando.';
+      stopAudio();
+      return 'Música interrompida.';
+    }
+    if(/pr[oó]xima|pular/.test(t)){
+      if(playlist.length < 2) return 'Só há uma faixa carregada.';
+      nextTrack();
+      return `Próxima faixa: ${playlist[currentTrack].name}.`;
+    }
+    if(/anterior/.test(t)){
+      if(playlist.length < 2) return 'Só há uma faixa carregada.';
+      prevTrack();
+      return `Faixa anterior: ${playlist[currentTrack].name}.`;
+    }
+    return null;
+  }
+
+  // ---------- speech recognition ----------
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let alwaysOn = false;       // whether continuous listening mode is turned on
+  let awaitingRestart = false;
+  const WAKE_WORD = /\bnex[uo]s\b/i;
+
+  function setMicUI(on){
+    micBtn.classList.toggle('active', on);
+    micDot.classList.toggle('off', !on);
+    micStatusText.childNodes[1].textContent = on ? ' MIC SEMPRE ATIVO' : ' MIC INATIVO';
+  }
+
+  if(SpeechRecognition){
+    recognition = new SpeechRecognition();
+    recognition.lang = 'pt-BR';
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event) => {
+      const result = event.results[event.results.length - 1];
+      const transcript = result[0].transcript.trim();
+      if(!transcript) return;
+
+      if(WAKE_WORD.test(transcript)){
+        // strip everything up to and including the wake word
+        const command = transcript.replace(WAKE_WORD, '').replace(/^[\s,.:-]+/, '');
+        setState('listening');
+        setTimeout(() => {
+          if(command){
+            processCommand(command);
+          } else {
+            addLine('bot', 'Diga em que posso ajudar.');
+            speak('Diga em que posso ajudar.');
+          }
+        }, 200);
+      }
+      // if the wake word isn't present, we quietly ignore the phrase
+    };
+
+    recognition.onerror = (event) => {
+      if(event.error === 'no-speech' || event.error === 'aborted') return;
+      addLine('sys', 'Erro no reconhecimento de voz: ' + event.error);
+    };
+
+    recognition.onend = () => {
+      // browsers auto-stop recognition after a pause; restart it if the user
+      // still wants always-on listening
+      if(alwaysOn){
+        try{ recognition.start(); } catch(e){ /* already starting */ }
+      } else {
+        setMicUI(false);
+      }
+    };
+
+    micBtn.addEventListener('click', () => {
+      alwaysOn = !alwaysOn;
+      setMicUI(alwaysOn);
+      if(alwaysOn){
+        try{ recognition.start(); } catch(e){ /* already started */ }
+        addLine('sys', 'Escuta contínua ativada. Diga "nexus" antes de cada comando.');
+        setState('idle');
+      } else {
+        recognition.stop();
+        addLine('sys', 'Escuta contínua desativada.');
+      }
+    });
+  } else {
+    micBtn.disabled = true;
+    micBtn.title = 'Reconhecimento de voz não suportado neste navegador';
+    addLine('sys', 'Reconhecimento de voz não é suportado neste navegador. Use o campo de texto, ou tente no Chrome.');
+  }
+
+})();
+</script>
+</body>
+</html>
